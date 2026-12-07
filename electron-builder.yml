@@ -8,7 +8,12 @@ files:
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,tsconfig.tsbuildinfo}'
+  # The Python backend ships as the PyInstaller binary via extraResources; never pack its
+  # sources/.venv into app.asar (the venv's python symlink also breaks macOS CI builds).
+  - '!backend/**'
+  - '!scripts/**'
+  - '!{TODO.md,components.json,tsr.config.json,pnpm-workspace.yaml}'
 asarUnpack:
   - resources/**
 afterPack: scripts/after-pack.ts
