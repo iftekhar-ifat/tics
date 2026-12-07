@@ -9,11 +9,12 @@ import {
   ArrowCounterClockwiseIcon
 } from '@phosphor-icons/react'
 import type { InferenceDevice } from '@/stores/onboarding-store'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '../ui/spinner'
 
-const HARDWARE_TIMEOUT_MS = 2000
+// The packaged backend can take ~10s to start (PyInstaller unpacks itself first).
+const HARDWARE_TIMEOUT_MS = 30000
 
 const DEVICE_CONFIG: Record<InferenceDevice, { label: string; icon: React.ReactNode }> = {
   cuda: { label: 'CUDA', icon: <GraphicsCardIcon size={16} className="shrink-0 text-green-500" /> },
@@ -24,16 +25,56 @@ const DEVICE_CONFIG: Record<InferenceDevice, { label: string; icon: React.ReactN
 export function HardwareInfoPanel() {
   const hardwareInfo = useAppStore((s) => s.hardwareInfo)
   const detect = useOnboardingStore((s) => s.detectHardware)
-  const [timedOut, setTimedOut] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [detecting, setDetecting] = useState(false)
 
+  const runDetect = useCallback(async () => {
+    setDetecting(true)
+    setFailed(false)
+    const ok = await detect().catch(() => false)
+    setDetecting(false)
+    if (!ok) setFailed(true)
+  }, [detect])
+
+  // Auto-detect once the backend is running, whenever nothing has been detected yet.
   useEffect(() => {
     if (hardwareInfo) return
-    const timer = setTimeout(() => setTimedOut(true), HARDWARE_TIMEOUT_MS)
-    return () => clearTimeout(timer)
-  }, [hardwareInfo])
+    let done = false
+    const timer = setTimeout(() => {
+      if (!done) {
+        done = true
+        setFailed(true)
+      }
+    }, HARDWARE_TIMEOUT_MS)
+
+    const onStatus = (status: string): void => {
+      if (done) return
+      if (status === 'running') {
+        done = true
+        clearTimeout(timer)
+        void runDetect()
+      } else if (status === 'error' || status === 'stopped') {
+        done = true
+        clearTimeout(timer)
+        setFailed(true)
+      }
+    }
+
+    const unsubscribe = window.api.backend.onStatusChanged((s) => onStatus(s.status))
+    window.api.backend.getStatus().then((s) => {
+      // 'stopped' is also the initial state before the backend is spawned; only trust 'running'/'error' here.
+      if (s.status === 'running' || s.status === 'error') onStatus(s.status)
+    })
+
+    return () => {
+      done = true
+      clearTimeout(timer)
+      unsubscribe()
+    }
+  }, [hardwareInfo, runDetect])
 
   if (!hardwareInfo) {
-    if (timedOut) {
+    if (failed && !detecting) {
       return (
         <div className="flex flex-col items-center justify-center gap-3 text-xs text-center">
           <div className="flex flex-col gap-1">
@@ -43,7 +84,12 @@ export function HardwareInfoPanel() {
             </div>
             <p className="text-muted-foreground leading-relaxed">Try to detect hardware.</p>
           </div>
-          <Button variant="outline" size="sm" onClick={detect} className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={runDetect}
+            className="flex items-center gap-1"
+          >
             <ArrowCounterClockwiseIcon size={16} />
             Detect
           </Button>

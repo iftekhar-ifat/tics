@@ -21,6 +21,8 @@
     "postinstall": "electron-builder install-app-deps",
     "build:unpack": "pnpm run build:backend && pnpm run compile && electron-builder --win --dir",
     "build:win": "pnpm run build",
+    "build:mac": "pnpm run build:backend && pnpm run compile && electron-builder --mac --publish never",
+    "build:mac:unpack": "pnpm run build:backend && pnpm run compile && electron-builder --mac --dir",
     "publish": "pnpm run build:backend && pnpm run compile && electron-builder --win --publish always",
     "build:backend": "cd backend && uv run pyinstaller ipc_bridge.py --onefile --name ipc_bridge --clean",
     "release:patch": "pnpm version patch && git push && git push --tags",

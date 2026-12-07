@@ -55,7 +55,11 @@ export function startBackend(currentDataDir: string): void {
     backendScript = join(__dirname, '../../backend/ipc_bridge.py')
     args = [backendScript]
   } else {
-    backendScript = join(process.resourcesPath, 'backend/ipc_bridge.exe')
+    backendScript = join(
+      process.resourcesPath,
+      'backend',
+      isWindows ? 'ipc_bridge.exe' : 'ipc_bridge'
+    )
     args = []
   }
 

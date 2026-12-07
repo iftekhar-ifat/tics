@@ -33,16 +33,26 @@ nsis:
   createDesktopShortcut: always
   createStartMenuShortcut: true
   runAfterFinish: true
-# mac:
-#   entitlementsInherit: build/entitlements.mac.plist
-#   extendInfo:
-#     - NSCameraUsageDescription: Application requests access to the device's camera.
-#     - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
-#     - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-#     - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
-#   notarize: false
-# dmg:
-#   artifactName: ${name}-${version}.${ext}
+mac:
+  icon: build/icon.icns
+  category: public.app-category.productivity
+  entitlementsInherit: build/entitlements.mac.plist
+  hardenedRuntime: true
+  notarize: false
+  target:
+    - target: dmg
+      arch:
+        - arm64
+    # zip is required by electron-updater for macOS auto-updates
+    - target: zip
+      arch:
+        - arm64
+  extendInfo:
+    - NSDocumentsFolderUsageDescription: tics needs access to your Documents folder to index images.
+    - NSDownloadsFolderUsageDescription: tics needs access to your Downloads folder to index images.
+    - NSDesktopFolderUsageDescription: tics needs access to your Desktop folder to index images.
+dmg:
+  artifactName: ${name}-${version}-${arch}.${ext}
 # linux:
 #   target:
 #     - AppImage

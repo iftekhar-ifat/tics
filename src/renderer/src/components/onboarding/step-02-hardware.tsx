@@ -100,7 +100,7 @@ export function Step02Hardware(): React.JSX.Element {
       : checks
 
   const getDeviceMessage = (): string => {
-    const deviceCheck = checks[1]
+    const deviceCheck = displayChecks[1]
     if (!deviceCheck.value) return ''
 
     if (deviceCheck.value.includes('CUDA') || deviceCheck.value.includes('MPS')) {
@@ -109,7 +109,8 @@ export function Step02Hardware(): React.JSX.Element {
     return 'No GPU detected — Tics will run fully on CPU. Indexing will be slower, roughly 3–5 minutes per 1,000 images. You can always index in the background.'
   }
 
-  const allChecked = checks.every((c) => c.checked)
+  // Use displayChecks: hardware may already be detected (e.g. by the sidebar) before this step mounts.
+  const allChecked = displayChecks.every((c) => c.checked)
 
   return (
     <div className="space-y-4">

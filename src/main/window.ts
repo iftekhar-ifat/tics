@@ -37,6 +37,13 @@ export function createWindow(): void {
     mainWindow?.show()
   })
 
+  // On macOS the app keeps running after its window closes; clear the reference
+  // so 'activate' (Dock click) can recreate the window and nothing sends to a destroyed one.
+  mainWindow.on('closed', () => {
+    mainWindow = null
+    setMainWindow(null)
+  })
+
   mainWindow.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
     return { action: 'deny' }

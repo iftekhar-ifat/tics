@@ -1,3 +1,11 @@
+import multiprocessing
+
+if __name__ == "__main__":
+    # Must run before anything else in a PyInstaller build: multiprocessing helpers
+    # (e.g. resource_tracker on macOS) re-launch this executable, and without this
+    # they would start a second IPC bridge reading the app's stdin.
+    multiprocessing.freeze_support()
+
 import sys
 import json
 import os
